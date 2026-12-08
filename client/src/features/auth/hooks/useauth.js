@@ -1,10 +1,9 @@
-import { useContext, useEffect } from "react";
+import { useContext } from "react";
 import { AuthContext } from "../auth.context.jsx";
 import {
   loginUser,
   registerUser,
   logoutUser,
-  getUser,
 } from "../services/auth.api.js";
 
 
@@ -59,21 +58,6 @@ export const useAuth = () => {
       setIsLoading(false);
     }
   };
-
-  useEffect(() => {
-    const getAndSetUser = async () => {
-      try {
-        const data = await getUser();
-        setUser(data);
-      } catch (error) {
-        console.error(error);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    getAndSetUser();
-  }, []);
 
   return {
     user,

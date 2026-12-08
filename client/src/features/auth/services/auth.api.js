@@ -68,7 +68,7 @@ export const logoutUser = async () => {
 
 export const getUser = async () => {
   try {
-    const response = await API_URL.get("/user");
+    const response = await API_URL.get("/user", { timeout: 10000 });
     return response.data;
   } catch (error) {
     throw new Error(
