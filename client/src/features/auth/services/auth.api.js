@@ -3,6 +3,7 @@ import axios from "axios";
 const API_URL = axios.create({
   baseURL: `${import.meta.env.VITE_API_URL || "http://localhost:3000"}/api/auth`,
   withCredentials: true,
+  timeout: 25000,
 });
 
 // Attach token from localStorage to every request
@@ -28,6 +29,9 @@ export const registerUser = async ({ name, email, password }) => {
 
     return response.data;
   } catch (error) {
+    if (error.code === "ECONNABORTED") {
+      throw new Error("Server is taking too long to respond. Please try again.");
+    }
     throw new Error(
       error.response?.data?.message || "Registration failed"
     );
@@ -47,6 +51,9 @@ export const loginUser = async ({ email, password }) => {
 
     return response.data;
   } catch (error) {
+    if (error.code === "ECONNABORTED") {
+      throw new Error("Server is taking too long to respond. Please try again.");
+    }
     throw new Error(
       error.response?.data?.message || "Login failed"
     );

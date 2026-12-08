@@ -3,6 +3,7 @@ import axios from "axios";
 const API_URL = axios.create({
   baseURL: `${import.meta.env.VITE_API_URL || "http://localhost:3000"}/api/interview`,
   withCredentials: true,
+  timeout: 60000,
 });
 
 // Attach token from localStorage to every request

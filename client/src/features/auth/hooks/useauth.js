@@ -12,50 +12,28 @@ export const useAuth = () => {
     useContext(AuthContext);
 
   const handleLogin = async ({ email, password }) => {
-    setIsLoading(true);
-
-    try {
-      const userData = await loginUser({ email, password });
-      setUser(userData);
-      return true;
-    } catch (error) {
-      console.error("Login failed:", error);
-      return false;
-    } finally {
-      setIsLoading(false);
-    }
+    const userData = await loginUser({ email, password });
+    setUser(userData.user || userData);
+    return true;
   };
 
   const handleRegister = async ({ name, email, password }) => {
-    setIsLoading(true);
-
-    try {
-      const userData = await registerUser({
-        name,
-        email,
-        password,
-      });
-
-      setUser(userData);
-      return true;
-    } catch (error) {
-      console.error("Registration failed:", error);
-      return false;
-    } finally {
-      setIsLoading(false);
-    }
+    const userData = await registerUser({
+      name,
+      email,
+      password,
+    });
+    setUser(userData.user || userData);
+    return true;
   };
 
   const handleLogout = async () => {
-    setIsLoading(true);
-
     try {
       await logoutUser();
-      setUser(null);
     } catch (error) {
       console.error("Logout failed:", error);
     } finally {
-      setIsLoading(false);
+      setUser(null);
     }
   };
 

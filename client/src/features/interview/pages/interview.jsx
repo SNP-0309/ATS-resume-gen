@@ -206,8 +206,9 @@ const ResumePreview = ({ markdownText }) => {
 // ── Main Component ────────────────────────────────────────────────────────────
 const Interview = () => {
     const [ activeNav, setActiveNav ] = useState('technical')
-    const { report, setReport, getReportById, loading, getResumePdf } = useInterview()
+    const { report, setReport, getReportById, loading, error, getResumePdf } = useInterview()
     const { interviewId } = useParams()
+    const navigate = useNavigate()
 
     useEffect(() => {
         if (interviewId === 'xyz' || interviewId === 'demo') {
@@ -216,6 +217,29 @@ const Interview = () => {
             getReportById(interviewId)
         }
     }, [ interviewId, getReportById, setReport ])
+
+    if (error) {
+        return (
+            <main className='loading-screen'>
+                <h1>Unable to load interview plan</h1>
+                <p style={{ color: '#f87171', marginTop: '12px' }}>{error}</p>
+                <div style={{ marginTop: '24px', display: 'flex', gap: '12px', justifyContent: 'center' }}>
+                    <button
+                        className="button primary-button"
+                        onClick={() => navigate('/reports')}
+                    >
+                        Back to Reports
+                    </button>
+                    <button
+                        className="button secondary-button"
+                        onClick={() => setReport(MOCK_REPORT)}
+                    >
+                        Load Demo Plan
+                    </button>
+                </div>
+            </main>
+        )
+    }
 
     if (loading || !report) {
         return (

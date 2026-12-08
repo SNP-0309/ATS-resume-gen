@@ -25,6 +25,15 @@ app.use(
 );
 app.use(express.json());
 app.use(cookieParser());
+
+app.get('/', (req, res) => {
+  res.status(200).json({ status: 'ok', service: 'ATS-resume-gen API' });
+});
+
+app.get('/health', (req, res) => {
+  res.status(200).json({ status: 'ok' });
+});
+
 app.use('/api/auth', router);
 app.use('/api/interview',Interviewrouter)
 
