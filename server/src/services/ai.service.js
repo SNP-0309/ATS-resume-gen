@@ -1,80 +1,57 @@
-import { GoogleGenerativeAI } from "@google/generative-ai";
+const GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions";
+const GROQ_MODELS = ["llama-3.3-70b-versatile", "llama-3.1-8b-instant"];
 
-const genAI = new GoogleGenerativeAI(process.env.GOOGLE_GENAI_API_KEY);
+async function callGroq(prompt, apiKey) {
+  let lastError;
 
-const interviewReportSchema = {
-  type: "object",
-  properties: {
-    matchScore: {
-      type: "integer",
-      description: "A score between 0 and 100 indicating how well the candidate's profile matches the job description."
-    },
-    title: {
-      type: "string",
-      description: "The title of the job for which the interview report is generated."
-    },
-    optimizedResume: {
-      type: "string",
-      description: "An ATS-optimized professional resume in clean Markdown format tailored specifically to match the job description, using details from the user's resume and self description."
-    },
-    technicalQuestions: {
-      type: "array",
-      description: "Technical questions that can be asked in the interview along with their intention and how to answer them.",
-      items: {
-        type: "object",
-        properties: {
-          question: { type: "string", description: "The technical question." },
-          intention: { type: "string", description: "The intention of the interviewer behind asking this question." },
-          answer: { type: "string", description: "How to answer this question. Keep it simple, clear, and user-friendly. Avoid overly technical, complicated, or dense jargon." }
+  for (const model of GROQ_MODELS) {
+    try {
+      const response = await fetch(GROQ_API_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${apiKey}`,
         },
-        required: ["question", "intention", "answer"]
+        body: JSON.stringify({
+          model,
+          messages: [
+            {
+              role: "system",
+              content:
+                "You are an expert interview coach and ATS resume specialist. Always respond with valid JSON only, matching the exact requested JSON structure.",
+            },
+            {
+              role: "user",
+              content: prompt,
+            },
+          ],
+          response_format: { type: "json_object" },
+          temperature: 0.4,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          data?.error?.message || `Groq API error (${response.status})`
+        );
       }
-    },
-    behavioralQuestions: {
-      type: "array",
-      description: "Behavioral questions that can be asked in the interview along with their intention and how to answer them.",
-      items: {
-        type: "object",
-        properties: {
-          question: { type: "string", description: "The behavioral question." },
-          intention: { type: "string", description: "The intention of the interviewer behind asking this question." },
-          answer: { type: "string", description: "How to answer this question. Keep it simple, clear, and user-friendly. Avoid overly technical, complicated, or dense jargon." }
-        },
-        required: ["question", "intention", "answer"]
+
+      const text = data?.choices?.[0]?.message?.content;
+      if (!text) {
+        throw new Error("Empty response from Groq API");
       }
-    },
-    skillGaps: {
-      type: "array",
-      description: "List of skill gaps in the candidate's profile along with their severity.",
-      items: {
-        type: "object",
-        properties: {
-          skill: { type: "string", description: "The skill which the candidate is lacking." },
-          severity: { type: "string", enum: ["low", "medium", "high"], description: "The severity of this skill gap." }
-        },
-        required: ["skill", "severity"]
-      }
-    },
-    preparationPlan: {
-      type: "array",
-      description: "A day-wise preparation plan for the candidate to follow.",
-      items: {
-        type: "object",
-        properties: {
-          day: { type: "integer", description: "The day number, starting from 1." },
-          focus: { type: "string", description: "The main focus of this day." },
-          tasks: {
-            type: "array",
-            items: { type: "string" },
-            description: "List of tasks to be done on this day."
-          }
-        },
-        required: ["day", "focus", "tasks"]
-      }
+
+      return JSON.parse(text);
+    } catch (err) {
+      console.warn(`${model} failed:`, err.message);
+      lastError = err;
     }
-  },
-  required: ["matchScore", "title", "optimizedResume", "technicalQuestions", "behavioralQuestions", "skillGaps", "preparationPlan"]
-};
+  }
+
+  throw lastError;
+}
 
 async function GenarateInterviewReport({
   resume,
@@ -134,35 +111,12 @@ Please provide the response in the following JSON format:
 }`;
 
   try {
-    const modelsToTry = ["gemini-2.5-flash", "gemini-3.5-flash-lite"];
-    let result;
-    let lastError;
-
-    for (const modelName of modelsToTry) {
-      try {
-        const model = genAI.getGenerativeModel({ model: modelName });
-        result = await model.generateContent({
-          contents: [{ role: "user", parts: [{ text: prompt }] }],
-          generationConfig: {
-            responseMimeType: "application/json",
-            responseSchema: interviewReportSchema,
-          },
-        });
-        break;
-      } catch (err) {
-        console.warn(`${modelName} failed:`, err.message);
-        lastError = err;
-      }
+    const apiKey = process.env.GROQ_API_KEY;
+    if (!apiKey) {
+      throw new Error("GROQ_API_KEY is not configured in environment variables.");
     }
 
-    if (!result) {
-      throw lastError;
-    }
-
-    const response = result.response;
-    const text = response.text();
-    const jsonContent = JSON.parse(text);
-    return jsonContent;
+    return await callGroq(prompt, apiKey);
   } catch (error) {
     console.error("AI Service Error:", error);
     throw new Error("Failed to generate interview report: " + error.message);
