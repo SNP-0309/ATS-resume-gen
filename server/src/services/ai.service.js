@@ -134,31 +134,29 @@ Please provide the response in the following JSON format:
 }`;
 
   try {
-    let model = genAI.getGenerativeModel({
-      model: "gemini-2.5-flash",
-    });
-
+    const modelsToTry = ["gemini-2.5-flash", "gemini-3.5-flash-lite"];
     let result;
-    try {
-      result = await model.generateContent({
-        contents: [{ role: "user", parts: [{ text: prompt }] }],
-        generationConfig: {
-          responseMimeType: "application/json",
-          responseSchema: interviewReportSchema,
-        },
-      });
-    } catch (innerError) {
-      console.warn("gemini-2.5-flash failed. Trying gemini-2.0-flash-lite fallback...", innerError);
-      model = genAI.getGenerativeModel({
-        model: "gemini-2.0-flash-lite",
-      });
-      result = await model.generateContent({
-        contents: [{ role: "user", parts: [{ text: prompt }] }],
-        generationConfig: {
-          responseMimeType: "application/json",
-          responseSchema: interviewReportSchema,
-        },
-      });
+    let lastError;
+
+    for (const modelName of modelsToTry) {
+      try {
+        const model = genAI.getGenerativeModel({ model: modelName });
+        result = await model.generateContent({
+          contents: [{ role: "user", parts: [{ text: prompt }] }],
+          generationConfig: {
+            responseMimeType: "application/json",
+            responseSchema: interviewReportSchema,
+          },
+        });
+        break;
+      } catch (err) {
+        console.warn(`${modelName} failed:`, err.message);
+        lastError = err;
+      }
+    }
+
+    if (!result) {
+      throw lastError;
     }
 
     const response = result.response;
